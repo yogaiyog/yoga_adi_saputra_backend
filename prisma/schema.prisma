@@ -1,0 +1,73 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Unit {
+  id        String    @id @default(uuid())
+  name      String
+  bookings  Booking[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model MeetingRoom {
+  id        String    @id @default(uuid())
+  name      String
+  capacity  Int
+  isActive  Boolean   @default(true)
+  bookings  Booking[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model Booking {
+  id             String               @id @default(uuid())
+  unitId         String
+  roomId         String
+  meetingDate    DateTime
+  startTime      DateTime
+  endTime        DateTime
+  participantQty Int
+  consumptionFee Int                  @default(0)
+  status         BookingStatus        @default(APPROVED)
+  unit           Unit                 @relation(fields: [unitId], references: [id])
+  room           MeetingRoom          @relation(fields: [roomId], references: [id])
+  consumptions   BookingConsumption[]
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+
+  @@index([roomId, meetingDate])
+  @@index([unitId])
+}
+
+model Consumption {
+  id        String               @id @default(uuid())
+  name      String
+  price     Int                  @default(0)
+  isActive  Boolean              @default(true)
+  bookings  BookingConsumption[]
+  createdAt DateTime             @default(now())
+  updatedAt DateTime             @updatedAt
+}
+
+model BookingConsumption {
+  id            String      @id @default(uuid())
+  bookingId     String
+  consumptionId String
+  booking       Booking     @relation(fields: [bookingId], references: [id])
+  consumption   Consumption @relation(fields: [consumptionId], references: [id])
+
+  @@unique([bookingId, consumptionId])
+}
+
+enum BookingStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
